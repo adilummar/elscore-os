@@ -1,0 +1,238 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+@import "tailwindcss";
+
+:root {
+  /* ── 1. Global Color Tokens (Airbnb Inspired Light Default) ── */
+  --color-accent:        #FF5A5F; /* Airbnb Coral */
+  --color-accent-hover:  #E31C5F;
+  --color-accent-subtle: rgba(255, 90, 95, 0.12);
+  --color-accent-ring:   rgba(255, 90, 95, 0.35);
+
+  /* Backgrounds & Surface */
+  --color-bg:            #ffffff; /* Main white bg */
+  --color-surface:       #ffffff; /* Solid white containers */
+  --color-surface-2:     #f7f7f7; /* Soft gray containers / inputs */
+  --color-surface-3:     #ebebeb; /* Focused elements / active highlights */
+  
+  /* Borders */
+  --color-border:        rgba(0, 0, 0, 0.08);
+  --color-border-hover:  rgba(0, 0, 0, 0.15);
+
+  /* Typography Text */
+  --color-text:          #222222; /* Primary stark black text */
+  --color-text-muted:    #717171; /* Secondary/Muted description text */
+  --color-text-subtle:   #b0b0b0; /* Extra subtle, borders, placeholder text */
+
+  /* Semantic Alerts */
+  --color-success:       #008A05;
+  --color-warning:       #F2B203;
+  --color-error:         #C13515;
+  --color-error-subtle:  rgba(193, 53, 21, 0.12);
+
+  /* ── 2. Spacing Tokens ── */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* ── 3. Typography Tokens ── */
+  --font-family:          'Inter', system-ui, sans-serif;
+  --font-size-xs:         12px;
+  --font-size-sm:         14px;
+  --font-size-base:       16px;
+  --font-size-lg:         18px;
+  --font-size-xl:         20px;
+  --font-size-2xl:        24px;
+
+  --font-weight-light:    300;
+  --font-weight-regular:  400;
+  --font-weight-medium:   500;
+  --font-weight-semibold: 600;
+  --font-weight-bold:     700;
+  --font-weight-extrabold:800;
+
+  /* ── 4. Radius Tokens ── */
+  --radius-xs:            6px;
+  --radius-sm:            8px;
+  --radius-global:        12px; /* Softer border-radius */
+  --radius-modal:         16px; 
+  --radius-pill:          9999px; /* Pill shaped elements */
+
+  /* ── 5. Shadow Tokens ── */
+  --shadow-sm:            0 1px 3px rgba(0, 0, 0, 0.05);
+  --shadow-md:            0 4px 16px rgba(0, 0, 0, 0.08);
+  --shadow-lg:            0 8px 28px rgba(0, 0, 0, 0.12);
+  --shadow-glow:          0 0 40px rgba(255, 90, 95, 0.15);
+
+  /* ── 6. Z-Index Tokens ── */
+  --z-index-dropdown:     1000;
+  --z-index-sticky:       1020;
+  --z-index-fixed:        1030;
+  --z-index-drawer:       1040;
+  --z-index-modal:        1050;
+  --z-index-toast:        1060;
+
+  /* ── 7. Transition Tokens ── */
+  --transition-fast:      150ms cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-normal:    200ms cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-slow:      250ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Dark Mode Theme Overrides */
+.dark, html.dark {
+  /* ── Color Swaps ── */
+  --color-bg:            #0a0a0a; /* Dark bg */
+  --color-surface:       #111111; /* Standard cards / panels */
+  --color-surface-2:     #1c1c1c; /* Secondary containers / inputs */
+  --color-surface-3:     #2c2c2c; /* Focused elements / active highlights */
+  --color-border:        rgba(255, 255, 255, 0.08);
+  --color-border-hover:  rgba(255, 255, 255, 0.15);
+  
+  --color-text:          #ffffff; /* White text */
+  --color-text-muted:    #a3a3a3; /* Light gray description text */
+  --color-text-subtle:   #525252; /* Darker placeholders / dividers */
+
+  /* ── Shadow Swaps ── */
+  --shadow-sm:            0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-md:            0 4px 16px rgba(0, 0, 0, 0.5);
+  --shadow-lg:            0 8px 32px rgba(0, 0, 0, 0.6);
+  --shadow-glow:          0 0 40px rgba(255, 90, 95, 0.15);
+}
+
+@theme inline {
+  /* Colors mapping to Tailwind */
+  --color-background:    var(--color-bg);
+  --color-foreground:    var(--color-text);
+  --color-bg:            var(--color-bg);
+  --color-surface:       var(--color-surface);
+  --color-surface-2:     var(--color-surface-2);
+  --color-surface-3:     var(--color-surface-3);
+  --color-border-color:  var(--color-border);
+  --color-border-hover:  var(--color-border-hover);
+  --color-text:          var(--color-text);
+  --color-text-muted:    var(--color-text-muted);
+  --color-text-subtle:   var(--color-text-subtle);
+
+  --color-accent:        var(--color-accent);
+  --color-accent-hover:  var(--color-accent-hover);
+  --color-accent-subtle: var(--color-accent-subtle);
+  --color-accent-ring:   var(--color-accent-ring);
+
+  --color-success:       var(--color-success);
+  --color-warning:       var(--color-warning);
+  --color-error:         var(--color-error);
+  --color-error-subtle:  var(--color-error-subtle);
+
+  /* Spacing mapping to Tailwind */
+  --spacing-1:           var(--space-1);
+  --spacing-2:           var(--space-2);
+  --spacing-3:           var(--space-3);
+  --spacing-4:           var(--space-4);
+  --spacing-5:           var(--space-5);
+  --spacing-6:           var(--space-6);
+  --spacing-8:           var(--space-8);
+  --spacing-10:          var(--space-10);
+  --spacing-12:          var(--space-12);
+  --spacing-16:          var(--space-16);
+
+  /* Radius mapping to Tailwind */
+  --radius-xs:           var(--radius-xs);
+  --radius-sm:           var(--radius-sm);
+  --radius-global:       var(--radius-global);
+  --radius-modal:        var(--radius-modal);
+  --radius-pill:         var(--radius-pill);
+
+  /* Z-index mapping to Tailwind */
+  --z-index-dropdown:     var(--z-index-dropdown);
+  --z-index-sticky:       var(--z-index-sticky);
+  --z-index-fixed:        var(--z-index-fixed);
+  --z-index-drawer:       var(--z-index-drawer);
+  --z-index-modal:        var(--z-index-modal);
+  --z-index-toast:        var(--z-index-toast);
+}
+
+/* ── Base ──────────────────────────────────────────────────────── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  height: 100%;
+  -webkit-font-smoothing:  antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  min-height: 100%;
+  background-color: var(--color-bg);
+  color:            var(--color-text);
+  font-family:      'Inter', system-ui, sans-serif;
+  font-size:        14px;
+  line-height:      1.6;
+}
+
+/* ── Scrollbar ─────────────────────────────────────────────────── */
+::-webkit-scrollbar       { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--color-surface-3); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: var(--color-border-hover); }
+
+/* ── Focus ring ────────────────────────────────────────────────── */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* ── Input base ────────────────────────────────────────────────── */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--color-text);
+  -webkit-box-shadow: 0 0 0 1000px var(--color-surface-3) inset;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+/* ── Custom Animations ────────────────────────────────────────── */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes scaleUp {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes slideInRight {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes slideInTop {
+  from { opacity: 0; transform: translateY(-16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-scale-up {
+  animation: scaleUp 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-slide-in-right {
+  animation: slideInRight 250ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-slide-in-top {
+  animation: slideInTop 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}

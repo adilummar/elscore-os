@@ -1,0 +1,697 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model admission {
+  admission_id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  admission_no             String    @unique
+  lead_id                  String    @db.Uuid
+  student_id               String    @db.Uuid
+  sales_executive_id       String?   @db.Uuid
+  demo_id                  String?   @db.Uuid
+  admission_date           String
+  purchased_hours          Float
+  hourly_rate              Float
+  currency                 String
+  offer_name               String?
+  discount_amount          Float?
+  total_amount             Float
+  payment_status           String
+  admission_status         String
+  academic_handover_status String
+  remarks                  String?
+  created_at               DateTime  @default(now()) @db.Timestamptz(6)
+  created_by               String?   @db.Uuid
+  updated_at               DateTime  @default(now()) @db.Timestamptz(6)
+  updated_by               String?   @db.Uuid
+  lead                     lead      @relation(fields: [lead_id], references: [lead_id])
+  student                  student   @relation(fields: [student_id], references: [student_id])
+  payment                  payment[]
+}
+
+model attendance {
+  attendance_id     String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employee_id       String             @db.Uuid
+  policy_id         String?            @db.Uuid
+  work_date         String
+  check_in_at       DateTime?          @db.Timestamptz(6)
+  check_out_at      DateTime?          @db.Timestamptz(6)
+  working_minutes   Int?
+  break_minutes     Int?
+  break_start_at    DateTime?          @db.Timestamptz(6)
+  attendance_status String             @default("Absent")
+  corrected_by      String?            @db.Uuid
+  remarks           String?
+  created_at        DateTime           @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime           @default(now()) @db.Timestamptz(6)
+  employee          employee           @relation(fields: [employee_id], references: [employee_id])
+  attendance_policy attendance_policy? @relation(fields: [policy_id], references: [attendance_policy_id])
+}
+
+model attendance_policy {
+  attendance_policy_id String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                 String
+  policy_type          String
+  status               String       @default("Active")
+  created_at           DateTime     @default(now()) @db.Timestamptz(6)
+  created_by           String?      @db.Uuid
+  updated_at           DateTime     @default(now()) @db.Timestamptz(6)
+  updated_by           String?      @db.Uuid
+  attendance           attendance[]
+}
+
+model availability {
+  availability_id   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employee_id       String    @db.Uuid
+  availability_date String
+  availability_type String
+  start_time        String?
+  end_time          String?
+  reason            String?
+  status            String    @default("Pending")
+  approved_by       String?   @db.Uuid
+  approved_at       DateTime? @db.Timestamptz(6)
+  created_at        DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime  @default(now()) @db.Timestamptz(6)
+  employee          employee  @relation(fields: [employee_id], references: [employee_id])
+}
+
+model business_calendar {
+  calendar_id       String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  working_days      String[]
+  office_start_time DateTime @db.Time(6)
+  office_end_time   DateTime @db.Time(6)
+  time_zone         String   @default("UTC")
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime @default(now()) @db.Timestamptz(6)
+}
+
+model business_holiday {
+  holiday_id   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String
+  holiday_date String   @unique
+  created_at   DateTime @default(now()) @db.Timestamptz(6)
+}
+
+model daily_objective {
+  objective_id String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employee_id  String   @db.Uuid
+  work_date    String
+  objectives   Json
+  status       String   @default("Pending")
+  created_at   DateTime @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime @default(now()) @db.Timestamptz(6)
+  employee     employee @relation(fields: [employee_id], references: [employee_id])
+
+  @@unique([employee_id, work_date])
+}
+
+model demo {
+  demo_id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  demo_no        String   @unique
+  lead_id        String   @db.Uuid
+  student_id     String   @db.Uuid
+  subject        String
+  tutor_id       String?  @db.Uuid
+  coordinator_id String?  @db.Uuid
+  demo_date      String
+  demo_time      String
+  meeting_link   String?
+  attendance     String?
+  demo_status    String
+  strengths      String?
+  weaknesses     String?
+  roadmap        String?
+  recommendation String?
+  remarks        String?
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+  created_by     String?  @db.Uuid
+  updated_at     DateTime @default(now()) @db.Timestamptz(6)
+  updated_by     String?  @db.Uuid
+  lead           lead     @relation(fields: [lead_id], references: [lead_id])
+  student        student  @relation(fields: [student_id], references: [student_id])
+}
+
+model department {
+  department_id         String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                  String                  @unique
+  code                  String?                 @unique
+  status                String                  @default("Active")
+  created_at            DateTime                @default(now()) @db.Timestamptz(6)
+  created_by            String?                 @db.Uuid
+  updated_at            DateTime                @default(now()) @db.Timestamptz(6)
+  updated_by            String?                 @db.Uuid
+  employment_assignment employment_assignment[]
+  history               history[]
+  task                  task[]
+  task_type             task_type[]
+}
+
+model designation {
+  designation_id        String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                  String                  @unique
+  status                String                  @default("Active")
+  created_at            DateTime                @default(now()) @db.Timestamptz(6)
+  created_by            String?                 @db.Uuid
+  updated_at            DateTime                @default(now()) @db.Timestamptz(6)
+  updated_by            String?                 @db.Uuid
+  employment_assignment employment_assignment[]
+}
+
+model employee {
+  employee_id                                                             String                         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employee_no                                                             String                         @unique
+  first_name                                                              String
+  last_name                                                               String
+  email                                                                   String                         @unique
+  phone_number                                                            String
+  address                                                                 String?
+  dob                                                                     String
+  status                                                                  String                         @default("Active")
+  created_at                                                              DateTime                       @default(now()) @db.Timestamptz(6)
+  created_by                                                              String?                        @db.Uuid
+  updated_at                                                              DateTime                       @default(now()) @db.Timestamptz(6)
+  updated_by                                                              String?                        @db.Uuid
+  attendance                                                              attendance[]
+  availability                                                            availability[]
+  daily_objective                                                         daily_objective[]
+  employee_role                                                           employee_role[]
+  employment_assignment                                                   employment_assignment[]
+  history                                                                 history[]
+  notification_notification_created_byToemployee                          notification[]                 @relation("notification_created_byToemployee")
+  notification_notification_updated_byToemployee                          notification[]                 @relation("notification_updated_byToemployee")
+  notification_recipient                                                  notification_recipient[]
+  operational_approval_operational_approval_current_approver_idToemployee operational_approval[]         @relation("operational_approval_current_approver_idToemployee")
+  operational_approval_operational_approval_submitted_byToemployee        operational_approval[]         @relation("operational_approval_submitted_byToemployee")
+  operational_approval_history                                            operational_approval_history[]
+  operational_assignment_operational_assignment_assigned_byToemployee     operational_assignment[]       @relation("operational_assignment_assigned_byToemployee")
+  operational_assignment_operational_assignment_assigned_toToemployee     operational_assignment[]       @relation("operational_assignment_assigned_toToemployee")
+  operational_ownership_operational_ownership_assigned_byToemployee       operational_ownership[]        @relation("operational_ownership_assigned_byToemployee")
+  operational_ownership_operational_ownership_owner_idToemployee          operational_ownership[]        @relation("operational_ownership_owner_idToemployee")
+  org_initialization                                                      org_initialization[]
+  reporting_relationship_reporting_relationship_employee_idToemployee     reporting_relationship[]       @relation("reporting_relationship_employee_idToemployee")
+  reporting_relationship_reporting_relationship_manager_idToemployee      reporting_relationship[]       @relation("reporting_relationship_manager_idToemployee")
+  task_task_assigned_byToemployee                                         task[]                         @relation("task_assigned_byToemployee")
+  task_task_assigned_toToemployee                                         task[]                         @relation("task_assigned_toToemployee")
+  task_type_task_type_created_byToemployee                                task_type[]                    @relation("task_type_created_byToemployee")
+  task_type_task_type_updated_byToemployee                                task_type[]                    @relation("task_type_updated_byToemployee")
+  temporary_acting_assignment                                             temporary_acting_assignment[]
+  user_account                                                            user_account[]
+}
+
+model employee_role {
+  employee_role_id String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employee_id      String   @db.Uuid
+  role_id          String   @db.Uuid
+  is_primary       Boolean  @default(false)
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+  employee         employee @relation(fields: [employee_id], references: [employee_id])
+  role             role     @relation(fields: [role_id], references: [role_id])
+}
+
+model employment_assignment {
+  employment_assignment_id String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employee_id              String       @db.Uuid
+  department_id            String?      @db.Uuid
+  designation_id           String?      @db.Uuid
+  reporting_manager_id     String?      @db.Uuid
+  working_schedule_id      String?      @db.Uuid
+  attendance_policy_id     String?      @db.Uuid
+  employment_status        String       @default("Active")
+  employment_type          String
+  effective_date           String
+  end_date                 String?
+  is_active                Boolean      @default(true)
+  created_at               DateTime     @default(now()) @db.Timestamptz(6)
+  created_by               String?      @db.Uuid
+  updated_at               DateTime     @default(now()) @db.Timestamptz(6)
+  updated_by               String?      @db.Uuid
+  department               department?  @relation(fields: [department_id], references: [department_id])
+  designation              designation? @relation(fields: [designation_id], references: [designation_id])
+  employee                 employee     @relation(fields: [employee_id], references: [employee_id])
+}
+
+model grade {
+  grade_id      String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  grade_name    String
+  display_order Int       @default(0)
+  created_at    DateTime  @default(now()) @db.Timestamptz(6)
+  student       student[]
+}
+
+model history {
+  history_id    String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  entity_name   String
+  entity_id     String      @db.Uuid
+  action        String
+  performed_by  String      @db.Uuid
+  department_id String?     @db.Uuid
+  timestamp     DateTime    @default(now()) @db.Timestamptz(6)
+  old_values    Json?
+  new_values    Json?
+  ip_address    String?
+  user_agent    String?
+  remarks       String?
+  department    department? @relation(fields: [department_id], references: [department_id])
+  employee      employee    @relation(fields: [performed_by], references: [employee_id])
+}
+
+model lead {
+  lead_id              String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  lead_no              String      @unique
+  parent_id            String      @db.Uuid
+  assigned_sales_id    String?     @db.Uuid
+  lead_source          String
+  marketing_campaign   String?
+  qualification_status String
+  lead_status          String
+  priority             String?
+  last_contact_date    String?
+  next_followup_date   String?
+  first_response_at    String?
+  remarks              String?
+  inactive_date        String?
+  reactivation_date    String?
+  status               String      @default("active")
+  created_at           DateTime    @default(now()) @db.Timestamptz(6)
+  created_by           String?     @db.Uuid
+  updated_at           DateTime    @default(now()) @db.Timestamptz(6)
+  updated_by           String?     @db.Uuid
+  admission            admission[]
+  demo                 demo[]
+  parent               parent      @relation(fields: [parent_id], references: [parent_id])
+}
+
+model master_currency {
+  currency_id   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  currency_name String?
+  display_order Int?
+  status        String?
+  created_at    DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+model master_grade {
+  grade_id      String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  grade_name    String
+  display_order Int
+  status        String
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+}
+
+model master_language {
+  language_id   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  language_name String
+  display_order Int?
+  status        String?
+  created_at    DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+model master_lead_source {
+  lead_id       String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  source_name   String
+  display_order Int?
+  status        String?
+  created_at    DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+model master_payment_method {
+  payment_id    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  payment_name  String
+  display_order Int?
+  status        String?
+  created_at    DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+model master_subject {
+  subject_id    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  subject_name  String
+  display_order Int
+  status        String
+  created_at    DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+model master_syllabus {
+  syllabus_id   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  syllabus_name String
+  display_order Int?
+  status        String?
+  created_at    DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+model notification {
+  notification_id                            String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title                                      String
+  message                                    String
+  category                                   String
+  priority                                   String                   @default("Normal")
+  related_module                             String
+  related_entity_id                          String?                  @db.Uuid
+  created_at                                 DateTime                 @default(now()) @db.Timestamptz(6)
+  created_by                                 String?                  @db.Uuid
+  updated_at                                 DateTime                 @default(now()) @db.Timestamptz(6)
+  updated_by                                 String?                  @db.Uuid
+  remarks                                    String?
+  employee_notification_created_byToemployee employee?                @relation("notification_created_byToemployee", fields: [created_by], references: [employee_id])
+  employee_notification_updated_byToemployee employee?                @relation("notification_updated_byToemployee", fields: [updated_by], references: [employee_id])
+  notification_recipient                     notification_recipient[]
+}
+
+model notification_recipient {
+  notification_recipient_id String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  notification_id           String       @db.Uuid
+  recipient_id              String       @db.Uuid
+  is_read                   Boolean      @default(false)
+  read_at                   DateTime?    @db.Timestamptz(6)
+  is_archived               Boolean      @default(false)
+  archived_at               DateTime?    @db.Timestamptz(6)
+  delivered_at              DateTime     @default(now()) @db.Timestamptz(6)
+  notification              notification @relation(fields: [notification_id], references: [notification_id])
+  employee                  employee     @relation(fields: [recipient_id], references: [employee_id])
+
+  @@unique([notification_id, recipient_id])
+}
+
+model operational_approval {
+  approval_id                                                 String                         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  entity_type                                                 String
+  entity_id                                                   String                         @db.Uuid
+  submitted_by                                                String                         @db.Uuid
+  current_approver_id                                         String?                        @db.Uuid
+  current_level                                               Int                            @default(1)
+  max_levels                                                  Int                            @default(1)
+  approval_chain                                              Json
+  status                                                      String                         @default("Submitted")
+  remarks                                                     String?
+  created_at                                                  DateTime                       @default(now()) @db.Timestamptz(6)
+  updated_at                                                  DateTime                       @default(now()) @db.Timestamptz(6)
+  employee_operational_approval_current_approver_idToemployee employee?                      @relation("operational_approval_current_approver_idToemployee", fields: [current_approver_id], references: [employee_id])
+  employee_operational_approval_submitted_byToemployee        employee                       @relation("operational_approval_submitted_byToemployee", fields: [submitted_by], references: [employee_id])
+  operational_approval_history                                operational_approval_history[]
+}
+
+model operational_approval_history {
+  approval_history_id  String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  approval_id          String               @db.Uuid
+  level                Int
+  approver_id          String               @db.Uuid
+  action               String
+  remarks              String?
+  created_at           DateTime             @default(now()) @db.Timestamptz(6)
+  operational_approval operational_approval @relation(fields: [approval_id], references: [approval_id])
+  employee             employee             @relation(fields: [approver_id], references: [employee_id])
+}
+
+model operational_assignment {
+  assignment_id                                         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  entity_type                                           String
+  entity_id                                             String    @db.Uuid
+  assigned_by                                           String    @db.Uuid
+  assigned_to                                           String    @db.Uuid
+  assigned_at                                           DateTime  @default(now()) @db.Timestamptz(6)
+  accepted_at                                           DateTime? @db.Timestamptz(6)
+  rejected_at                                           DateTime? @db.Timestamptz(6)
+  completed_at                                          DateTime? @db.Timestamptz(6)
+  cancelled_at                                          DateTime? @db.Timestamptz(6)
+  escalated_at                                          DateTime? @db.Timestamptz(6)
+  status                                                String    @default("Assigned")
+  priority                                              String    @default("Normal")
+  sla_due_at                                            DateTime? @db.Timestamptz(6)
+  reason                                                String?
+  created_at                                            DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at                                            DateTime  @default(now()) @db.Timestamptz(6)
+  employee_operational_assignment_assigned_byToemployee employee  @relation("operational_assignment_assigned_byToemployee", fields: [assigned_by], references: [employee_id])
+  employee_operational_assignment_assigned_toToemployee employee  @relation("operational_assignment_assigned_toToemployee", fields: [assigned_to], references: [employee_id])
+}
+
+model operational_automation_log {
+  log_id                      String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  rule_id                     String?                      @db.Uuid
+  entity_type                 String
+  entity_id                   String                       @db.Uuid
+  status                      String
+  error_message               String?
+  retry_count                 Int                          @default(0)
+  max_retries                 Int                          @default(3)
+  created_at                  DateTime                     @default(now()) @db.Timestamptz(6)
+  operational_automation_rule operational_automation_rule? @relation(fields: [rule_id], references: [rule_id])
+}
+
+model operational_automation_rule {
+  rule_id                    String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  trigger_event              String
+  condition_json             Json?
+  action_type                String
+  action_config              Json?
+  is_active                  Boolean                      @default(true)
+  created_at                 DateTime                     @default(now()) @db.Timestamptz(6)
+  operational_automation_log operational_automation_log[]
+}
+
+model operational_escalation_rule {
+  rule_id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  entity_type               String
+  trigger_status            String
+  timeout_minutes           Int
+  escalate_to_role          String?
+  escalate_to_manager_depth Int      @default(1)
+  is_active                 Boolean  @default(true)
+  created_at                DateTime @default(now()) @db.Timestamptz(6)
+}
+
+model operational_ownership {
+  ownership_id                                         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  entity_type                                          String
+  entity_id                                            String    @db.Uuid
+  owner_id                                             String    @db.Uuid
+  ownership_type                                       String    @default("Direct")
+  assigned_by                                          String?   @db.Uuid
+  start_date                                           DateTime  @default(now()) @db.Timestamptz(6)
+  end_date                                             DateTime? @db.Timestamptz(6)
+  is_active                                            Boolean   @default(true)
+  created_at                                           DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at                                           DateTime  @default(now()) @db.Timestamptz(6)
+  employee_operational_ownership_assigned_byToemployee employee? @relation("operational_ownership_assigned_byToemployee", fields: [assigned_by], references: [employee_id])
+  employee_operational_ownership_owner_idToemployee    employee  @relation("operational_ownership_owner_idToemployee", fields: [owner_id], references: [employee_id])
+}
+
+model org_initialization {
+  init_id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  initialized_at    DateTime @default(now()) @db.Timestamptz(6)
+  initialized_by    String   @db.Uuid
+  organization_name String   @default("El Score")
+  remarks           String?
+  employee          employee @relation(fields: [initialized_by], references: [employee_id])
+}
+
+model parent {
+  parent_id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  parent_no                String    @unique
+  parent_name              String
+  phone_number             String
+  whatsapp_number          String?
+  email                    String?
+  country                  String
+  city                     String?
+  language_id              String?   @db.Uuid
+  preferred_contact_method String
+  remarks                  String?
+  status                   String    @default("active")
+  created_at               DateTime  @default(now()) @db.Timestamptz(6)
+  created_by               String?   @db.Uuid
+  updated_at               DateTime  @default(now()) @db.Timestamptz(6)
+  updated_by               String?   @db.Uuid
+  lead                     lead[]
+  student                  student[]
+}
+
+model payment {
+  payment_id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  payment_no            String    @unique
+  admission_id          String    @db.Uuid
+  payment_date          String
+  payment_type          String
+  payment_method        String
+  currency              String
+  amount_paid           Float
+  hours_added           Float
+  transaction_reference String?
+  receipt_url           String?
+  payment_status        String
+  received_by           String?   @db.Uuid
+  remarks               String?
+  created_at            DateTime  @default(now()) @db.Timestamptz(6)
+  created_by            String?   @db.Uuid
+  updated_at            DateTime  @default(now()) @db.Timestamptz(6)
+  updated_by            String?   @db.Uuid
+  admission             admission @relation(fields: [admission_id], references: [admission_id])
+}
+
+model permission {
+  permission_id   String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name            String
+  code            String            @unique
+  category        String
+  status          String            @default("Active")
+  created_at      DateTime          @default(now()) @db.Timestamptz(6)
+  role_permission role_permission[]
+}
+
+model reporting_relationship {
+  reporting_relationship_id                             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employee_id                                           String    @db.Uuid
+  manager_id                                            String?   @db.Uuid
+  effective_date                                        String
+  end_date                                              String?
+  is_active                                             Boolean   @default(true)
+  created_at                                            DateTime  @default(now()) @db.Timestamptz(6)
+  created_by                                            String?   @db.Uuid
+  updated_at                                            DateTime  @default(now()) @db.Timestamptz(6)
+  updated_by                                            String?   @db.Uuid
+  employee_reporting_relationship_employee_idToemployee employee  @relation("reporting_relationship_employee_idToemployee", fields: [employee_id], references: [employee_id])
+  employee_reporting_relationship_manager_idToemployee  employee? @relation("reporting_relationship_manager_idToemployee", fields: [manager_id], references: [employee_id])
+}
+
+model role {
+  role_id                     String                        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                        String                        @unique
+  status                      String                        @default("Active")
+  created_at                  DateTime                      @default(now()) @db.Timestamptz(6)
+  created_by                  String?                       @db.Uuid
+  updated_at                  DateTime                      @default(now()) @db.Timestamptz(6)
+  updated_by                  String?                       @db.Uuid
+  employee_role               employee_role[]
+  role_permission             role_permission[]
+  temporary_acting_assignment temporary_acting_assignment[]
+}
+
+model role_permission {
+  role_permission_id String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  role_id            String     @db.Uuid
+  permission_id      String     @db.Uuid
+  scope              String     @default("Own")
+  created_at         DateTime   @default(now()) @db.Timestamptz(6)
+  permission         permission @relation(fields: [permission_id], references: [permission_id])
+  role               role       @relation(fields: [role_id], references: [role_id])
+
+  @@unique([role_id, permission_id])
+}
+
+model student {
+  student_id   String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  student_no   String      @unique
+  parent_id    String      @db.Uuid
+  student_name String
+  grade_id     String?     @db.Uuid
+  syllabus_id  String?     @db.Uuid
+  language_id  String?     @db.Uuid
+  remarks      String?
+  status       String      @default("active")
+  created_at   DateTime    @default(now()) @db.Timestamptz(6)
+  created_by   String?     @db.Uuid
+  updated_at   DateTime    @default(now()) @db.Timestamptz(6)
+  updated_by   String?     @db.Uuid
+  admission    admission[]
+  demo         demo[]
+  grade        grade?      @relation(fields: [grade_id], references: [grade_id])
+  parent       parent      @relation(fields: [parent_id], references: [parent_id])
+  syllabus     syllabus?   @relation(fields: [syllabus_id], references: [syllabus_id])
+}
+
+model syllabus {
+  syllabus_id   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  syllabus_name String
+  display_order Int       @default(0)
+  created_at    DateTime  @default(now()) @db.Timestamptz(6)
+  student       student[]
+}
+
+model task {
+  task_id                             String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  task_type_id                        String     @db.Uuid
+  task_number                         String     @unique
+  title                               String
+  description                         String?
+  department_id                       String     @db.Uuid
+  assigned_to                         String     @db.Uuid
+  assigned_by                         String     @db.Uuid
+  priority                            String     @default("Medium")
+  status                              String     @default("Pending")
+  parent_task_id                      String?    @db.Uuid
+  module                              String?
+  verification_required               Boolean    @default(false)
+  remarks                             String?
+  due_date                            String
+  completion_date                     DateTime?  @db.Timestamptz(6)
+  closed_date                         DateTime?  @db.Timestamptz(6)
+  created_at                          DateTime   @default(now()) @db.Timestamptz(6)
+  created_by                          String?    @db.Uuid
+  updated_at                          DateTime   @default(now()) @db.Timestamptz(6)
+  updated_by                          String?    @db.Uuid
+  employee_task_assigned_byToemployee employee   @relation("task_assigned_byToemployee", fields: [assigned_by], references: [employee_id])
+  employee_task_assigned_toToemployee employee   @relation("task_assigned_toToemployee", fields: [assigned_to], references: [employee_id])
+  department                          department @relation(fields: [department_id], references: [department_id])
+  task                                task?      @relation("taskTotask", fields: [parent_task_id], references: [task_id])
+  other_task                          task[]     @relation("taskTotask")
+  task_type                           task_type  @relation(fields: [task_type_id], references: [task_type_id])
+}
+
+model task_type {
+  task_type_id                            String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                                    String
+  department_id                           String     @db.Uuid
+  status                                  String     @default("Active")
+  created_at                              DateTime   @default(now()) @db.Timestamptz(6)
+  created_by                              String?    @db.Uuid
+  updated_at                              DateTime   @default(now()) @db.Timestamptz(6)
+  updated_by                              String?    @db.Uuid
+  task                                    task[]
+  employee_task_type_created_byToemployee employee?  @relation("task_type_created_byToemployee", fields: [created_by], references: [employee_id])
+  department                              department @relation(fields: [department_id], references: [department_id])
+  employee_task_type_updated_byToemployee employee?  @relation("task_type_updated_byToemployee", fields: [updated_by], references: [employee_id])
+
+  @@unique([name, department_id])
+}
+
+model temporary_acting_assignment {
+  temporary_acting_assignment_id String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employee_id                    String   @db.Uuid
+  acting_role_id                 String   @db.Uuid
+  start_date                     String
+  end_date                       String
+  status                         String   @default("Active")
+  created_at                     DateTime @default(now()) @db.Timestamptz(6)
+  created_by                     String?  @db.Uuid
+  updated_at                     DateTime @default(now()) @db.Timestamptz(6)
+  updated_by                     String?  @db.Uuid
+  role                           role     @relation(fields: [acting_role_id], references: [role_id])
+  employee                       employee @relation(fields: [employee_id], references: [employee_id])
+}
+
+model user_account {
+  user_account_id String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employee_id     String   @db.Uuid
+  user_id         String?  @db.Uuid
+  username        String   @unique
+  password_hash   String?
+  status          String   @default("Active")
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  created_by      String?  @db.Uuid
+  updated_at      DateTime @default(now()) @db.Timestamptz(6)
+  updated_by      String?  @db.Uuid
+  employee        employee @relation(fields: [employee_id], references: [employee_id])
+}
+
+model working_schedule {
+  working_schedule_id String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                String
+  schedule_type       String
+  status              String   @default("Active")
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+  created_by          String?  @db.Uuid
+  updated_at          DateTime @default(now()) @db.Timestamptz(6)
+  updated_by          String?  @db.Uuid
+}
