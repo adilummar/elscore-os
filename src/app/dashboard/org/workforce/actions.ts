@@ -1,7 +1,6 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { verifyAuth } from '@/lib/supabase/server'
 import { verifyPermission, getCurrentEmployeeId } from '@/lib/auth/permissions'
 import { WorkforceService } from '@/services/WorkforceService'
 import {
@@ -116,10 +115,8 @@ export async function setWorkingScheduleStatusAction(scheduleId: string, status:
 // =====================================================================
 
 export async function checkInAction(input: Omit<CheckInInput, 'employee_id' | 'attendance_date'> & { remarks?: string }) {
-  let user: any
   let employeeId: string
   try {
-    user = await verifyAuth()
     employeeId = await getCurrentEmployeeId()
   } catch (err: any) {
     return { success: false, error: err.message }
@@ -141,7 +138,7 @@ export async function checkInAction(input: Omit<CheckInInput, 'employee_id' | 'a
   }
 
   try {
-    const record = await WorkforceService.checkIn(validation.data, user.id)
+    const record = await WorkforceService.checkIn(validation.data, employeeId)
     revalidatePath('/dashboard/org/workforce')
     return { success: true, data: record }
   } catch (err: any) {
@@ -151,7 +148,7 @@ export async function checkInAction(input: Omit<CheckInInput, 'employee_id' | 'a
 
 export async function checkOutAction(attendanceId: string, remarks?: string) {
   try {
-    await verifyAuth()
+    await getCurrentEmployeeId() // auth check
   } catch (err: any) {
     return { success: false, error: err.message }
   }
@@ -175,7 +172,7 @@ export async function checkOutAction(attendanceId: string, remarks?: string) {
 
 export async function startBreakAction(attendanceId: string, remarks?: string) {
   try {
-    await verifyAuth()
+    await getCurrentEmployeeId() // auth check
   } catch (err: any) {
     return { success: false, error: err.message }
   }
@@ -199,7 +196,7 @@ export async function startBreakAction(attendanceId: string, remarks?: string) {
 
 export async function resumeFromBreakAction(attendanceId: string, remarks?: string) {
   try {
-    await verifyAuth()
+    await getCurrentEmployeeId() // auth check
   } catch (err: any) {
     return { success: false, error: err.message }
   }
@@ -270,9 +267,9 @@ export async function updateAvailabilityAction(
     | { type: 'Recurring'; data: RecurringAvailabilityInput }
     | { type: 'Exception'; data: AvailabilityExceptionInput }
 ) {
-  let user: any
+  let employeeId: string
   try {
-    user = await verifyAuth()
+    employeeId = await getCurrentEmployeeId()
     await verifyPermission('availability.update')
   } catch (err: any) {
     return { success: false, error: err.message }
@@ -288,7 +285,7 @@ export async function updateAvailabilityAction(
     }
 
     try {
-      const record = await WorkforceService.setRecurringAvailability(validation.data, user.id)
+      const record = await WorkforceService.setRecurringAvailability(validation.data, employeeId)
       revalidatePath('/dashboard/org/workforce')
       return { success: true, data: record }
     } catch (err: any) {
@@ -304,7 +301,7 @@ export async function updateAvailabilityAction(
     }
 
     try {
-      const record = await WorkforceService.addCalendarException(validation.data, user.id)
+      const record = await WorkforceService.addCalendarException(validation.data, employeeId)
       revalidatePath('/dashboard/org/workforce')
       return { success: true, data: record }
     } catch (err: any) {
@@ -319,7 +316,7 @@ export async function archiveAvailabilityAction(availabilityId: string) {
   let employeeId: string
   let permissionsMap: Record<string, boolean> = {}
   try {
-    await verifyAuth()
+    await getCurrentEmployeeId() // triggers auth check
     employeeId = await getCurrentEmployeeId()
     const { getEmployeePermissionsMap } = await import('@/lib/auth/permissions')
     permissionsMap = await getEmployeePermissionsMap()

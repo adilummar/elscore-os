@@ -211,6 +211,15 @@ export class EmployeeService {
       throw new Error('Organization has already been initialized.')
     }
 
+    // Guard against duplicate email from a prior failed/partial setup run
+    const existingEmployee = await EmployeeRepository.getEmployeeByEmail(email)
+    if (existingEmployee) {
+      throw new Error(
+        `An employee profile with the email "${email}" already exists from a previous setup attempt. ` +
+        `Please contact your database administrator to remove the orphaned record, or use a different email address.`
+      )
+    }
+
     // Find CEO role
     const roles = await RoleRepository.listRoles()
     const ceoRole = roles.find(r => r.name === 'CEO')

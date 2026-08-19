@@ -1,13 +1,13 @@
-import { createBrowserClient } from '@supabase/ssr'
-import type { Database } from '@/types/database.types'
-
 /**
- * Supabase client for use in Client Components.
- * Uses the public publishable key — safe for browser usage.
+ * Supabase browser client — REMOVED.
+ * This project no longer uses Supabase. Authentication is handled by NextAuth.
+ *
+ * This stub exists to prevent build failures from missed imports.
  */
+
 export function createClient() {
-  return createBrowserClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
+  throw new Error(
+    '[Supabase removed] Browser createClient() is no longer available. ' +
+    'Use NextAuth session hooks (useSession) for client-side auth.'
   )
 }

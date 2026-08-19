@@ -1,5 +1,4 @@
 import { redirect } from 'next/navigation'
-import { verifyAuth } from '@/lib/supabase/server'
 import { verifyPermission, getEmployeePermissionsMap, getCurrentEmployeeId } from '@/lib/auth/permissions'
 import { TaskRepository } from '@/repositories/TaskRepository'
 import { TaskTypeRepository } from '@/repositories/TaskTypeRepository'
@@ -14,13 +13,11 @@ import { TaskListClient } from './TaskListClient'
 
 export default async function TasksPage() {
   // 1. Verify Authentication & Gated Permission
-  let user: any
-  let employeeId: string
+  let employeeId: string = ''
   let permissionsMap: Record<string, boolean> = {}
   let viewScope: 'Own' | 'Team' | 'Department' | 'Organization' = 'Own'
 
   try {
-    user = await verifyAuth()
     viewScope = await verifyPermission('daily_operations.view')
     employeeId = await getCurrentEmployeeId()
     permissionsMap = await getEmployeePermissionsMap()

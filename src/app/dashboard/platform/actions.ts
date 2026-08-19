@@ -1,11 +1,10 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { verifyAuth } from '@/lib/supabase/server'
 import { verifyPermission, getCurrentEmployeeId } from '@/lib/auth/permissions'
 import { CalendarService } from '@/services/CalendarService'
 import { ApprovalService } from '@/services/ApprovalService'
-import { createClient } from '@/lib/supabase/server'
+import prisma from '@/lib/db/prisma'
 
 // =========================================================================
 // Business Calendar Actions
@@ -13,7 +12,7 @@ import { createClient } from '@/lib/supabase/server'
 
 export async function getCalendarAction() {
   try {
-    await verifyAuth()
+    await getCurrentEmployeeId() // auth check
     const data = await CalendarService.getCalendar()
     return { success: true, data }
   } catch (err: any) {
@@ -23,13 +22,11 @@ export async function getCalendarAction() {
 
 export async function updateCalendarAction(workingDays: string[], startTime: string, endTime: string, timeZone: string) {
   try {
-    await verifyAuth()
+    await getCurrentEmployeeId() // auth check
     await verifyPermission('settings.update')
 
-    // CalendarService.getCalendar() auto-creates default row if missing
     const calendar = await CalendarService.getCalendar()
 
-    // Use dedicated update method that uses admin client (bypasses RLS)
     const data = await CalendarService.updateCalendar(
       calendar.calendar_id,
       workingDays,
@@ -47,7 +44,7 @@ export async function updateCalendarAction(workingDays: string[], startTime: str
 
 export async function addHolidayAction(name: string, dateStr: string) {
   try {
-    await verifyAuth()
+    await getCurrentEmployeeId() // auth check
     await verifyPermission('settings.update')
 
     const record = await CalendarService.addHoliday(name, dateStr)
@@ -60,7 +57,7 @@ export async function addHolidayAction(name: string, dateStr: string) {
 
 export async function updateHolidayAction(holidayId: string, name: string, dateStr: string) {
   try {
-    await verifyAuth()
+    await getCurrentEmployeeId() // auth check
     await verifyPermission('settings.update')
 
     const record = await CalendarService.updateHoliday(holidayId, name, dateStr)
@@ -73,7 +70,7 @@ export async function updateHolidayAction(holidayId: string, name: string, dateS
 
 export async function getHolidaysAction() {
   try {
-    await verifyAuth()
+    await getCurrentEmployeeId() // auth check
     const data = await CalendarService.getHolidays()
     return { success: true, data }
   } catch (err: any) {
@@ -87,31 +84,25 @@ export async function getHolidaysAction() {
 
 export async function getApprovalsAction() {
   try {
-    await verifyAuth()
     const employeeId = await getCurrentEmployeeId()
-    const supabase = await createClient()
 
-    // Query active approvals where user is current approver or initiator
-    const { data: active, error: err1 } = await (supabase as any)
-      .from('operational_approval')
-      .select('*')
-      .order('created_at', { ascending: false })
+    // Query active approvals via Prisma
+    const active = await (prisma as any).operational_approval.findMany({
+      orderBy: { created_at: 'desc' },
+    })
 
-    // Query history logs
-    const { data: history, error: err2 } = await (supabase as any)
-      .from('operational_approval_history')
-      .select('*')
-      .order('created_at', { ascending: false })
+    // Query approval history via Prisma
+    const history = await (prisma as any).operational_approval_history.findMany({
+      orderBy: { created_at: 'desc' },
+    })
 
-    if (err1 || err2) throw new Error(err1?.message || err2?.message)
-
-    return { 
-      success: true, 
+    return {
+      success: true,
       data: {
-        active: active || [],
-        history: history || [],
-        employeeId
-      } 
+        active: active ?? [],
+        history: history ?? [],
+        employeeId,
+      },
     }
   } catch (err: any) {
     return { success: false, error: err.message }
@@ -120,7 +111,7 @@ export async function getApprovalsAction() {
 
 export async function processApprovalStepAction(approvalId: string, action: 'Approve' | 'Reject' | 'Return' | 'Cancel', remarks?: string) {
   try {
-    await verifyAuth()
+    await getCurrentEmployeeId() // auth check
     const performerId = await getCurrentEmployeeId()
     const record = await ApprovalService.processStep(approvalId, action, performerId, remarks)
     revalidatePath('/dashboard/platform/approvals')
@@ -133,7 +124,7 @@ export async function processApprovalStepAction(approvalId: string, action: 'App
 
 export async function submitHierarchicalApprovalAction(entityType: string, entityId: string, levels: number = 1) {
   try {
-    await verifyAuth()
+    await getCurrentEmployeeId() // auth check
     const submittedBy = await getCurrentEmployeeId()
     const record = await ApprovalService.submitHierarchical(entityType, entityId, submittedBy, levels)
     revalidatePath('/dashboard/platform/approvals')
@@ -146,7 +137,7 @@ export async function submitHierarchicalApprovalAction(entityType: string, entit
 
 export async function deleteHolidayAction(holidayId: string) {
   try {
-    await verifyAuth()
+    await getCurrentEmployeeId() // auth check
     await verifyPermission('settings.update')
     await CalendarService.deleteHoliday(holidayId)
     revalidatePath('/dashboard/platform/calendar')

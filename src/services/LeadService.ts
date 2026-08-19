@@ -6,7 +6,7 @@ import { AdmissionRepository } from '@/repositories/AdmissionRepository'
 import { PaymentRepository, RawPayment } from '@/repositories/PaymentRepository'
 import { LeadInput } from '@/lib/validation/lead.schema'
 import { LeadStatus } from '@/lib/constants/leadStatus'
-import { createClient, createAdminClient } from '@/lib/supabase/server'
+import prisma from '@/lib/db/prisma'
 import { AssignmentService } from '@/services/AssignmentService'
 import { AutomationService } from '@/services/AutomationService'
 
@@ -303,29 +303,25 @@ export class LeadService {
    * Automatically assigns a lead to the active Sales Counsellor using Round Robin logic.
    */
   static async assignLeadToLeastBusyCounsellor(leadId: string, performerId: string): Promise<void> {
-    const supabase = createAdminClient()
+    // 1. Fetch active 'Sales Counsellor' role via Prisma
+    const salesRole = await prisma.role.findFirst({
+      where: { name: 'Sales Counsellor', status: 'Active' },
+      select: { role_id: true },
+    })
 
-    // 1. Fetch active 'Sales Counsellor' role
-    const { data: roleData, error: roleErr } = await supabase
-      .from('role')
-      .select('role_id')
-      .eq('name', 'Sales Counsellor')
-      .eq('status', 'Active')
-      .maybeSingle()
-
-    if (roleErr || !roleData) {
+    if (!salesRole) {
       console.warn('[LeadService] Sales Counsellor role not found or inactive. Falling back to creator.')
       await LeadRepository.updateLead(leadId, { assigned_sales_id: performerId })
       return
     }
 
-    // 2. Fetch employee roles mapped to this role ID
-    const { data: mappings, error: mapErr } = await supabase
-      .from('employee_role')
-      .select('employee_id')
-      .eq('role_id', roleData.role_id)
+    // 2. Fetch employee_role mappings for this role
+    const mappings = await prisma.employee_role.findMany({
+      where: { role_id: salesRole.role_id },
+      select: { employee_id: true },
+    })
 
-    if (mapErr || !mappings || mappings.length === 0) {
+    if (mappings.length === 0) {
       console.warn('[LeadService] No employees mapped to Sales Counsellor role. Falling back to creator.')
       await LeadRepository.updateLead(leadId, { assigned_sales_id: performerId })
       return
@@ -333,50 +329,48 @@ export class LeadService {
 
     // 3. Fetch active employees from these mappings
     const empIds = mappings.map(m => m.employee_id)
-    const { data: activeEmps, error: empErr } = await supabase
-      .from('employee')
-      .select('employee_id, employee_no')
-      .in('employee_id', empIds)
-      .eq('status', 'Active')
+    const activeEmps = await prisma.employee.findMany({
+      where: { employee_id: { in: empIds }, status: 'Active' },
+      select: { employee_id: true, employee_no: true },
+    })
 
-    if (empErr || !activeEmps || activeEmps.length === 0) {
+    if (activeEmps.length === 0) {
       console.warn('[LeadService] No active Sales Counsellor employees found. Falling back to creator.')
       await LeadRepository.updateLead(leadId, { assigned_sales_id: performerId })
       return
     }
 
-    // 4. Calculate operational workload score for each active counsellor
-    // Workload Score = (5 * Overdue Followups) + (4 * Today's Demos) + (2 * Active Leads) + (2 * Open Followups) + (1 * Upcoming Demos)
+    // 4. Calculate workload scores via Prisma
     const empIdsList = activeEmps.map(e => e.employee_id)
     const nowObj = new Date()
     const todayStr = nowObj.toISOString().split('T')[0]
-    
-    // Fetch active leads for these counsellors
-    const { data: leadRows } = await supabase
-      .from('lead')
-      .select('lead_id, assigned_sales_id, lead_status, remarks')
-      .in('assigned_sales_id', empIdsList)
-      .not('lead_status', 'in', '("Paid", "Academic Handover", "Lost")')
 
-    // Fetch demo sessions
-    const { data: demoRows } = await supabase
-      .from('demo')
-      .select('demo_id, lead_id, demo_date, demo_status')
-      .eq('demo_status', 'scheduled')
+    const leadRows = await (prisma as any).lead.findMany({
+      where: {
+        assigned_sales_id: { in: empIdsList },
+        lead_status: { notIn: ['Paid', 'Academic Handover', 'Lost'] },
+      },
+      select: { lead_id: true, assigned_sales_id: true, lead_status: true, remarks: true },
+    })
+
+    const demoRows = await (prisma as any).demo.findMany({
+      where: { demo_status: 'scheduled' },
+      select: { demo_id: true, lead_id: true, demo_date: true, demo_status: true },
+    })
 
     const counsellorScores = activeEmps.map(emp => {
-      const empLeads = (leadRows || []).filter(l => l.assigned_sales_id === emp.employee_id)
-      const empLeadIds = new Set(empLeads.map(l => l.lead_id))
+      const empLeads = (leadRows || []).filter((l: any) => l.assigned_sales_id === emp.employee_id)
+      const empLeadIds = new Set(empLeads.map((l: any) => l.lead_id))
       const activeLeadsCount = empLeads.length
 
-      const empDemos = (demoRows || []).filter(d => empLeadIds.has(d.lead_id))
-      const todaysDemosCount = empDemos.filter(d => d.demo_date === todayStr).length
-      const upcomingDemosCount = empDemos.filter(d => d.demo_date > todayStr).length
+      const empDemos = (demoRows || []).filter((d: any) => empLeadIds.has(d.lead_id))
+      const todaysDemosCount = empDemos.filter((d: any) => d.demo_date === todayStr).length
+      const upcomingDemosCount = empDemos.filter((d: any) => d.demo_date > todayStr).length
 
       let openFollowupsCount = 0
       let overdueFollowupsCount = 0
 
-      empLeads.forEach(l => {
+      empLeads.forEach((l: any) => {
         if (l.remarks && l.remarks.trim().startsWith('{')) {
           try {
             const parsed = JSON.parse(l.remarks)
@@ -384,70 +378,37 @@ export class LeadService {
               parsed.followups.forEach((f: any) => {
                 if (f.status === 'Scheduled') {
                   const fDate = new Date(`${f.followup_date}T${f.followup_time || '09:00'}:00`)
-                  if (fDate < nowObj) {
-                    overdueFollowupsCount++
-                  } else {
-                    openFollowupsCount++
-                  }
+                  if (fDate < nowObj) { overdueFollowupsCount++ } else { openFollowupsCount++ }
                 }
               })
             }
-          } catch (e) {
-            // ignore
-          }
+          } catch (e) { /* ignore */ }
         }
       })
 
       const workloadScore = (5 * overdueFollowupsCount) + (4 * todaysDemosCount) + (2 * activeLeadsCount) + (2 * openFollowupsCount) + (1 * upcomingDemosCount)
-      return {
-        employee_id: emp.employee_id,
-        employee_no: emp.employee_no,
-        activeLeadsCount,
-        openFollowupsCount,
-        overdueFollowupsCount,
-        todaysDemosCount,
-        upcomingDemosCount,
-        workloadScore
-      }
+      return { employee_id: emp.employee_id, employee_no: emp.employee_no, workloadScore }
     })
 
-    // Sort by lowest workload score; tiebreaker by employee_no
-    counsellorScores.sort((a, b) => {
-      if (a.workloadScore !== b.workloadScore) {
-        return a.workloadScore - b.workloadScore
-      }
-      return a.employee_no.localeCompare(b.employee_no)
-    })
+    counsellorScores.sort((a, b) =>
+      a.workloadScore !== b.workloadScore
+        ? a.workloadScore - b.workloadScore
+        : a.employee_no.localeCompare(b.employee_no)
+    )
 
     const targetCounsellorId = counsellorScores[0].employee_id
 
-    // 5. Trigger the Assignment Engine using AssignmentService.assign
+    // 5. Trigger Assignment Engine
     try {
       await AssignmentService.assign(
-        'lead',
-        leadId,
-        targetCounsellorId,
-        performerId,
-        'Normal',
-        undefined,
-        'Auto-assignment based on Round Robin sequence.',
-        true
+        'lead', leadId, targetCounsellorId, performerId, 'Normal',
+        undefined, 'Auto-assignment based on Round Robin sequence.', true
       )
-
-      // Keep lead's assigned_sales_id in sync
       await LeadRepository.updateLead(leadId, {
         assigned_sales_id: targetCounsellorId,
         updated_at: new Date().toISOString()
       })
-
-      // Trigger automation workflow
-      await AutomationService.triggerEvent(
-        'Lead Assigned',
-        'lead',
-        leadId,
-        performerId,
-        { assigned_to: targetCounsellorId }
-      )
+      await AutomationService.triggerEvent('Lead Assigned', 'lead', leadId, performerId, { assigned_to: targetCounsellorId })
     } catch (err: any) {
       console.error('[LeadService] Auto-assignment failed:', err.message)
       throw err
@@ -612,5 +573,5 @@ export interface LeadAttachment {
   uploaded_by: string
   uploaded_at: string
   url: string
-  storagePath?: string  // Supabase Storage object path for server-side deletion
+  storagePath?: string  // R2 object path for server-side deletion
 }

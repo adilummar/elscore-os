@@ -1,7 +1,6 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { verifyAuth } from '@/lib/supabase/server'
 import { verifyPermission, getCurrentEmployeeId } from '@/lib/auth/permissions'
 import { DailyOperationsService } from '@/services/DailyOperationsService'
 import {
@@ -17,7 +16,6 @@ import {
 
 export async function createTaskTypeAction(input: any) {
   try {
-    await verifyAuth()
     await verifyPermission('task.create')
   } catch (err: any) {
     return { success: false, error: err.message }
@@ -43,7 +41,6 @@ export async function createTaskTypeAction(input: any) {
 
 export async function updateTaskTypeAction(taskTypeId: string, input: any) {
   try {
-    await verifyAuth()
     await verifyPermission('task.update')
   } catch (err: any) {
     return { success: false, error: err.message }
@@ -69,7 +66,6 @@ export async function updateTaskTypeAction(taskTypeId: string, input: any) {
 
 export async function archiveTaskTypeAction(taskTypeId: string) {
   try {
-    await verifyAuth()
     await verifyPermission('task.update')
   } catch (err: any) {
     return { success: false, error: err.message }
@@ -92,7 +88,6 @@ export async function archiveTaskTypeAction(taskTypeId: string) {
 export async function createTaskAction(input: any) {
   let employeeId: string
   try {
-    await verifyAuth()
     await verifyPermission('task.create')
     employeeId = await getCurrentEmployeeId()
   } catch (err: any) {
@@ -121,7 +116,6 @@ export async function createTaskAction(input: any) {
 
 export async function assignTaskAction(taskId: string, assigneeId: string) {
   try {
-    await verifyAuth()
     await verifyPermission('task.assign')
   } catch (err: any) {
     return { success: false, error: err.message }
@@ -139,7 +133,6 @@ export async function assignTaskAction(taskId: string, assigneeId: string) {
 
 export async function reassignTaskAction(taskId: string, newOwnerId: string) {
   try {
-    await verifyAuth()
     await verifyPermission('task.assign')
   } catch (err: any) {
     return { success: false, error: err.message }
@@ -157,7 +150,6 @@ export async function reassignTaskAction(taskId: string, newOwnerId: string) {
 
 export async function updateTaskAction(taskId: string, input: any) {
   try {
-    await verifyAuth()
     await verifyPermission('task.update')
   } catch (err: any) {
     return { success: false, error: err.message }
@@ -187,7 +179,6 @@ export async function updateTaskStatusAction(
   remarks?: string
 ) {
   try {
-    await verifyAuth()
     await verifyPermission('task.update')
   } catch (err: any) {
     return { success: false, error: err.message }
@@ -205,7 +196,6 @@ export async function updateTaskStatusAction(
 
 export async function completeTaskAction(taskId: string, remarks?: string) {
   try {
-    await verifyAuth()
     // Anyone can complete their own task, gated by self-ownership or task update permission
     await verifyPermission('task.update')
   } catch (err: any) {
@@ -224,7 +214,6 @@ export async function completeTaskAction(taskId: string, remarks?: string) {
 
 export async function verifyTaskAction(taskId: string, approve: boolean, feedback?: string) {
   try {
-    await verifyAuth()
     await verifyPermission('task.verify')
   } catch (err: any) {
     return { success: false, error: err.message }
@@ -242,7 +231,6 @@ export async function verifyTaskAction(taskId: string, approve: boolean, feedbac
 
 export async function closeTaskAction(taskId: string, remarks?: string) {
   try {
-    await verifyAuth()
     await verifyPermission('task.close')
   } catch (err: any) {
     return { success: false, error: err.message }
@@ -260,7 +248,6 @@ export async function closeTaskAction(taskId: string, remarks?: string) {
 
 export async function cancelTaskAction(taskId: string, remarks: string) {
   try {
-    await verifyAuth()
     await verifyPermission('task.cancel')
   } catch (err: any) {
     return { success: false, error: err.message }
@@ -282,7 +269,6 @@ export async function cancelTaskAction(taskId: string, remarks: string) {
 
 export async function createActingAssignmentAction(input: any) {
   try {
-    await verifyAuth()
     await verifyPermission('task.acting')
   } catch (err: any) {
     return { success: false, error: err.message }
@@ -307,7 +293,6 @@ export async function createActingAssignmentAction(input: any) {
 
 export async function updateActingAssignmentAction(assignmentId: string, input: any) {
   try {
-    await verifyAuth()
     await verifyPermission('task.acting')
   } catch (err: any) {
     return { success: false, error: err.message }
@@ -333,7 +318,6 @@ export async function updateActingAssignmentAction(assignmentId: string, input: 
 
 export async function expireActingAssignmentAction(assignmentId: string) {
   try {
-    await verifyAuth()
     await verifyPermission('task.acting')
   } catch (err: any) {
     return { success: false, error: err.message }
@@ -356,7 +340,6 @@ export async function expireActingAssignmentAction(assignmentId: string) {
 export async function submitDailySummaryAction(attendanceId: string, summaryText: string) {
   let employeeId: string
   try {
-    await verifyAuth()
     employeeId = await getCurrentEmployeeId()
   } catch (err: any) {
     return { success: false, error: err.message }

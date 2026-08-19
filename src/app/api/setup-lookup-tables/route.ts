@@ -1,50 +1,45 @@
 import { NextResponse } from 'next/server'
-import { createAdminClient } from '@/lib/supabase/server'
+import prisma from '@/lib/db/prisma'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(request: Request) {
   try {
-    const supabase = createAdminClient()
-    
     // 1. Get recent leads
-    const { data: leads, error: leadErr } = await supabase
-      .from('lead')
-      .select('lead_id, lead_no, parent_id')
-      .limit(10)
+    const leads = await (prisma as any).lead.findMany({
+      select: { lead_id: true, lead_no: true, parent_id: true },
+      take: 10,
+    })
 
     // 2. Get recent parents
-    const { data: parents, error: parentErr } = await supabase
-      .from('parent')
-      .select('parent_id, parent_no, parent_name')
-      .limit(10)
+    const parents = await (prisma as any).parent.findMany({
+      select: { parent_id: true, parent_no: true, parent_name: true },
+      take: 10,
+    })
 
-    // 3. Check if parent_id exists for lead ID b6848283-ce10-4493-9ef3-1dc... (from ADDITIONAL_METADATA)
-    const { data: specificLead, error: specificLeadErr } = await supabase
-      .from('lead')
-      .select('lead_id, lead_no, parent_id')
-      .ilike('lead_id', 'b6848283%')
-      .maybeSingle()
+    // 3. Check if parent_id exists for a specific lead
+    const specificLead = await (prisma as any).lead.findFirst({
+      where: { lead_id: { startsWith: 'b6848283' } },
+      select: { lead_id: true, lead_no: true, parent_id: true },
+    })
 
     let specificParent = null
-    if (specificLead) {
-      const { data: p } = await supabase
-        .from('parent')
-        .select('parent_id, parent_no, parent_name')
-        .eq('parent_id', specificLead.parent_id)
-        .maybeSingle()
-      specificParent = p
+    if (specificLead?.parent_id) {
+      specificParent = await (prisma as any).parent.findUnique({
+        where: { parent_id: specificLead.parent_id },
+        select: { parent_id: true, parent_no: true, parent_name: true },
+      })
     }
 
     return NextResponse.json({
       success: true,
-      leadErr: leadErr?.message || null,
-      parentErr: parentErr?.message || null,
-      specificLeadErr: specificLeadErr?.message || null,
+      leadErr: null,
+      parentErr: null,
+      specificLeadErr: null,
       leads,
       parents,
       specificLead,
-      specificParent
+      specificParent,
     })
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message })

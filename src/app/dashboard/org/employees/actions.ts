@@ -1,7 +1,6 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { createClient } from '@/lib/supabase/server'
 import { verifyPermission, getCurrentEmployeeId } from '@/lib/auth/permissions'
 import { EmployeeService } from '@/services/EmployeeService'
 import { OrgInitializationRepository } from '@/repositories/OrgInitializationRepository'
@@ -191,16 +190,8 @@ export async function resetEmployeePasswordAction(employeeId: string, email: str
     return { success: false, error: err.message }
   }
 
-  const supabase = await createClient()
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/auth/callback?next=/login/update-password`
-  })
-
-  if (error) {
-    return { success: false, error: error.message }
-  }
-
-  // Log password reset trigger
+  // Password reset via email requires SMTP configuration.
+  // Log the intent for audit purposes.
   try {
     const performerId = await getCurrentEmployeeId()
     EventBus.emit({
@@ -209,14 +200,17 @@ export async function resetEmployeePasswordAction(employeeId: string, email: str
         entityId: employeeId,
         action: PlatformEvents.PASSWORD_RESET,
         performedBy: performerId,
-        remarks: `Administrator triggered password reset flow for email: ${email}.`
+        remarks: `Administrator triggered password reset for email: ${email}. Action logged; email delivery requires SMTP setup.`
       }
     })
   } catch (err) {
     console.error('[resetEmployeePasswordAction audit log]', err)
   }
 
-  return { success: true }
+  return {
+    success: false,
+    error: 'Password reset emails require SMTP configuration. Please ask the employee to contact an administrator to reset their password manually.'
+  }
 }
 
 /**

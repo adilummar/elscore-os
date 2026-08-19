@@ -78,23 +78,21 @@ log "Code deployed from GitHub"
 step "6/9  Production Environment"
 NEXTAUTH_SECRET=$(openssl rand -base64 48 | tr -d '\n')
 
-# NOTE: Set these via environment before running, or edit directly on the server
-SUPABASE_URL="${SUPABASE_URL:-https://iqozyvcclhexkfpnxqpw.supabase.co}"
-SUPABASE_PUBLISHABLE_KEY="${SUPABASE_PUBLISHABLE_KEY:-REPLACE_WITH_YOUR_SUPABASE_PUBLISHABLE_KEY}"
-SUPABASE_SERVICE_KEY="${SUPABASE_SERVICE_KEY:-REPLACE_WITH_YOUR_SUPABASE_SERVICE_ROLE_KEY}"
-
 cat > /var/www/elscore/.env <<EOF
-# ─── PostgreSQL ─────────────────────────────────────────
+# ─── PostgreSQL (local) ──────────────────────────────────
 DATABASE_URL="postgresql://elscore_admin:ElScore%40Prod2026!@localhost:5432/elscore"
 
 # ─── NextAuth ────────────────────────────────────────────
 NEXTAUTH_URL="http://200.234.39.163"
 NEXTAUTH_SECRET="${NEXTAUTH_SECRET}"
 
-# ─── Supabase ────────────────────────────────────────────
-NEXT_PUBLIC_SUPABASE_URL=${SUPABASE_URL}
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY}
-SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_KEY}
+# ─── Cloudflare R2 (File Storage) ────────────────────────
+# Set these after creating your R2 bucket at dash.cloudflare.com
+R2_ACCOUNT_ID="REPLACE_WITH_YOUR_CLOUDFLARE_ACCOUNT_ID"
+R2_ACCESS_KEY_ID="REPLACE_WITH_YOUR_R2_ACCESS_KEY_ID"
+R2_SECRET_ACCESS_KEY="REPLACE_WITH_YOUR_R2_SECRET_ACCESS_KEY"
+R2_BUCKET_NAME="elscore-uploads"
+R2_PUBLIC_URL="REPLACE_WITH_YOUR_R2_PUBLIC_BUCKET_URL"
 
 NODE_ENV=production
 EOF
@@ -114,6 +112,10 @@ npx prisma generate
 log "Running database migrations..."
 DATABASE_URL="postgresql://elscore_admin:ElScore%40Prod2026!@localhost:5432/elscore" \
   npx prisma migrate deploy
+
+log "Seeding database (RBAC roles & permissions)..."
+DATABASE_URL="postgresql://elscore_admin:ElScore%40Prod2026!@localhost:5432/elscore" \
+  npx prisma db seed
 
 log "Building Next.js (takes 2-3 min)..."
 npm run build

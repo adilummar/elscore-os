@@ -1,7 +1,6 @@
 'use server'
 
 import { verifyPermission, getCurrentEmployeeId } from '@/lib/auth/permissions'
-import { verifyAuth } from '@/lib/supabase/server'
 import { WorkforceService } from '@/services/WorkforceService'
 import { revalidatePath } from 'next/cache'
 import { attendanceCorrectionSchema } from '@/lib/validation/workforce.schema'

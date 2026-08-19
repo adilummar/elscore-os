@@ -9,8 +9,9 @@ function revalidatePath(path: string) {
   nextRevalidatePath('/dashboard/revenue/leads')
   nextRevalidatePath('/dashboard/revenue/demo')
 }
-import { createClient } from '@/lib/supabase/server'
+import { uploadToR2, deleteFromR2 } from '@/lib/storage/r2'
 import { verifyPermission, getCurrentEmployeeId } from '@/lib/auth/permissions'
+import { EmployeeRepository } from '@/repositories/EmployeeRepository'
 import { leadValidationSchema } from '@/lib/validation/lead.schema'
 import { LeadService } from '@/services/LeadService'
 import { LEAD_STATUS_VALUES } from '@/lib/constants/leadStatus'
@@ -246,23 +247,21 @@ export async function addNoteAction(
   leadId: string,
   input: { title: string; body: string; isPinned: boolean; isInternal: boolean }
 ) {
-  let user
+  let username: string = 'Sales Advisor'
   try {
-    const res = await createClient().then(c => c.auth.getUser())
-    user = res.data.user
-    if (!user) throw new Error('Unauthorized session')
     await verifyPermission('lead.update')
+    const employeeId = await getCurrentEmployeeId()
+    const employee = await EmployeeRepository.getEmployeeById(employeeId)
+    username = employee?.email || 'Sales Advisor'
   } catch (err: any) {
     return { success: false, error: err.message }
   }
-
 
   if (!input.title.trim() || !input.body.trim()) {
     return { success: false, error: 'Title and body are required.' }
   }
 
   try {
-    const username = user.email || 'Sales Advisor'
     await LeadService.addNote(leadId, input, username)
   } catch (err: any) {
     return { success: false, error: err.message }
@@ -325,46 +324,29 @@ export async function uploadAttachmentAction(
   fileSize: string,
   base64Data: string
 ) {
-  let user
+  let username: string = 'Sales Advisor'
   try {
-    const res = await createClient().then(c => c.auth.getUser())
-    user = res.data.user
-    if (!user) throw new Error('Unauthorized session')
     await verifyPermission('lead.update')
+    const employeeId = await getCurrentEmployeeId()
+    const employee = await EmployeeRepository.getEmployeeById(employeeId)
+    username = employee?.email || 'Sales Advisor'
   } catch (err: unknown) {
     const errMsg = err instanceof Error ? err.message : 'Unauthorized'
     return { success: false, error: errMsg }
   }
 
-
   try {
-    const supabase = await createClient()
     const buffer = Buffer.from(base64Data, 'base64')
 
     // 1. Build a unique storage path to avoid collisions
     const timestamp = Date.now()
     const sanitizedName = fileName.replace(/[^a-zA-Z0-9._-]/g, '_')
-    const storagePath = `${leadId}/${timestamp}_${sanitizedName}`
+    const storagePath = `leads/${leadId}/${timestamp}_${sanitizedName}`
 
-    // 2. Upload file to Supabase Storage bucket
-    const { error: uploadError } = await supabase.storage
-      .from('lead-attachments')
-      .upload(storagePath, buffer, {
-        contentType: `application/${fileType}`,
-        upsert: false
-      })
+    // 2. Upload file to Cloudflare R2
+    const publicUrl = await uploadToR2(storagePath, buffer, fileType || 'application/octet-stream')
 
-    if (uploadError) {
-      return { success: false, error: `Storage upload failed: ${uploadError.message}` }
-    }
-
-    // 3. Build public URL for preview and download
-    const { data: { publicUrl } } = supabase.storage
-      .from('lead-attachments')
-      .getPublicUrl(storagePath)
-
-    // 4. Register metadata inside lead remarks column via LeadService
-    const username = user.email || 'Sales Advisor'
+    // 3. Register metadata inside lead remarks column via LeadService
     await LeadService.addAttachment(leadId, {
       name: fileName,
       type: fileType,
@@ -398,16 +380,9 @@ export async function deleteAttachmentAction(leadId: string, attachmentId: strin
     // LeadService removes the metadata and returns the storagePath for storage cleanup
     const storagePath = await LeadService.deleteAttachment(leadId, attachmentId)
 
-    // Remove file from Supabase Storage if we have a path
+    // Remove file from Cloudflare R2 if we have a path
     if (storagePath) {
-      const supabase = await createClient()
-      const { error: removeError } = await supabase.storage
-        .from('lead-attachments')
-        .remove([storagePath])
-      if (removeError) {
-        console.error('[actions:deleteAttachmentAction] Storage removal failed:', removeError.message)
-        // Non-fatal — metadata is already removed. Log but do not fail the action.
-      }
+      await deleteFromR2(storagePath)
     }
   } catch (err: unknown) {
     const errMsg = err instanceof Error ? err.message : 'Delete failed'
